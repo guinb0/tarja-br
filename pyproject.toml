@@ -15,7 +15,7 @@ keywords = ["lgpd", "cpf", "cnpj", "anonimizacao", "dados-pessoais", "pii"]
 
 [project.urls]
 Repository = "https://github.com/guinb0/tarja-br"
-Demo = "https://guinb0.github.io/tarja-br/"
+Demo = "https://tarjabr.guinb.com.br/"
 
 [dependency-groups]
 dev = ["pytest", "pytest-cov", "ruff", "mypy", "validate-docbr"]
