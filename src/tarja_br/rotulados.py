@@ -1,0 +1,93 @@
+"""
+Dados sem dígito verificador nem formato próprio: só valem com o rótulo colado.
+
+Os padrões rodam sobre o texto em minúsculas e sem acento.
+"""
+
+import re
+from collections.abc import Iterator
+
+from .digitos import cpf_valido
+
+_FIM = r"(?![0-9]|[./-][0-9])"
+
+_SEM_LETRA = r"(?:(?![a-z_])|(?=ssp|detran|ifp|pc|dgpc))"
+
+_RG = re.compile(
+    r"(?<![a-z0-9])(?:rgs?|r\.\s?g|registro geral|identidade(?: civil)?|ci)(?![a-z])"
+    r"(?:[^0-9.;\n]{0,25}(?<![a-z])numero (?:dele |dela )?(?:e|eh) )?"
+    r"(?:[\s:.,()/|='\"\u00ba\u00b0-]"
+    r"|(?<![a-z])(?:n|no|num|numero|e|o|a|eh|sob|de|do|da|dele|dela|cpf|rg|tbm|tambem|novo|digitalizado)(?![a-z])"
+    r"){0,20}"
+    r"(?P<valor>"
+    # Um CPF pontuado depois de "RG e CPF:" não é o RG.
+    r"(?![0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2})"
+    r"(?:(?<![a-z])[a-z]{1,2}[-. ]{0,2})?"
+    r"(?:[0-9]{1,3}(?:\.[0-9]{3}){1,3}|[0-9]{1,2}(?: [0-9]{3}){2}|[0-9]{5,13})"
+    rf"(?:[ ]?-[ ]?[0-9x]{{1,2}}{_SEM_LETRA}| [0-9x](?![a-z0-9])|x{_SEM_LETRA})?"
+    rf"){_FIM}{_SEM_LETRA}"
+)
+
+_DIA = r"(?:0?[1-9]|[12][0-9]|3[01])"
+_MES = r"(?:0?[1-9]|1[0-2])"
+_ANO = r"(?:19|20)[0-9]{2}"
+_POR_EXTENSO = (
+    r"(?:janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro"
+    r"|novembro|dezembro)"
+)
+_DATA = (
+    rf"(?:{_DIA}\s?[/.-]\s?{_MES}\s?[/.-]\s?(?:{_ANO}|[0-9]{{2}})"
+    rf"|{_DIA}[\u00bao]?\s+de\s+{_POR_EXTENSO}\s+(?:de\s+)?{_ANO}"
+    rf"|{_ANO}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])"
+    rf"|(?:0[1-9]|[12][0-9]|3[01])(?:0[1-9]|1[0-2]){_ANO})"
+)
+_PESSOA = (
+    r"titular|paciente|cliente|alun[oa]|segurad[oa]|beneficiari[oa]|autora?|requerente"
+    r"|crianca|menor|dependente|filh[oa]|servidora?|candidat[oa]|funcionari[oa]"
+)
+# "Nascimento" sozinho é sobrenome: "João Nascimento 01/02/2024" não é aniversário.
+_NASCIMENTO = re.compile(
+    r"(?:(?<![a-z])(?:"
+    r"(?:data|dt)\.?\s{0,3}(?:de\s|do\s|/|_)?\s{0,3}nasc(?:imento|to)?(?![a-z])[^0-9\n]{0,20}"
+    r"|nasc\.?\s?:?|d\.?n\.?\s?:"
+    # "Nascidos a partir de 2000" fala de um grupo, não de uma pessoa.
+    r"|nascid[oa]s?(?:\s?\(a\))?(?![a-z])"
+    r"(?![^0-9]{0,45}(?<![a-z])(?:apos|antes|ate|partir|entre|depois)(?![a-z]))"
+    r"[^0-9.;\n]{0,45}"
+    r"|nasc(?:i|eu)(?![a-z])[^0-9.;\n]{0,45}"
+    rf"|nascimento d[oae] (?:{_PESSOA})(?: informad[oa]| completa)?\s?[:=]"
+    r"|birth_?(?:date|day)?\s?[:=]"
+    r")"
+    r"|(?:^|[,;:|.()/{\"-]|\u2022|[ ]{2})[ ]{0,3}\"?nascimento\"?\s?[:=])"
+    r"[\s:.|('\"-]{0,12}"
+    rf"(?P<valor>{_DATA}){_FIM}",
+    re.MULTILINE,
+)
+
+
+# Com o rótulo colado, vale até telefone que não existe: costuma ser erro de digitação.
+_TELEFONE = re.compile(
+    r"(?<![a-z])(?:telefones?|tel|fones?|celular|whatsapp|contato telefonico)(?![a-z])"
+    r"(?: (?:de contato|do titular|fixo|celular))?(?: informado)?(?: (?:e|eh|para|no))?"
+    r"[ .:=(\"']{0,4}"
+    r"(?P<valor>(?:\+?55[ -]?)?(?:\([0-9]{2}\)|(?<=55 )[0-9]{2})[ -]?[0-9]{4,5}[ -]?[0-9]{4})"
+    rf"{_FIM}"
+)
+
+# Em minúscula e no meio da frase não é sobrenome: "RG 1234567, nascimento 05/11/1987".
+_NASCIMENTO_MINUSCULO = re.compile(
+    rf"(?:[,;(]|(?<!\w)e)\s{{1,3}}nascimento[\s:]{{1,3}}(?P<valor>{_DATA}){_FIM}"
+)
+
+
+def rotulados(texto: str, base: str) -> Iterator[tuple[str, int, int]]:
+    """Tipo e posição de cada RG e data de nascimento; `base` é o texto simplificado."""
+    for m in _RG.finditer(base):
+        if not cpf_valido(re.sub(r"[^0-9]", "", m["valor"])):
+            yield "RG", *m.span("valor")
+    for m in _TELEFONE.finditer(base):
+        yield "TELEFONE", *m.span("valor")
+    datas = {m.span("valor") for m in _NASCIMENTO.finditer(base)}
+    datas |= {m.span("valor") for m in _NASCIMENTO_MINUSCULO.finditer(texto)}
+    for inicio, fim in datas:
+        yield "DATA_NASCIMENTO", inicio, fim
