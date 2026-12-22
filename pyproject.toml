@@ -4,11 +4,18 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tarja-br"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Encontra e mascara dados pessoais brasileiros em texto"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = []
+keywords = ["lgpd", "cpf", "cnpj", "anonimizacao", "dados-pessoais", "pii"]
+
+[project.urls]
+Repository = "https://github.com/guinb0/tarja-br"
+Demo = "https://guinb0.github.io/tarja-br/"
 
 [dependency-groups]
 dev = ["pytest", "pytest-cov", "ruff", "mypy", "validate-docbr"]

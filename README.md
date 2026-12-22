@@ -1,6 +1,13 @@
-# tarja-br (nome provisório)
+# tarja-br
 
 Encontra e mascara dados pessoais brasileiros em texto. Python 3.11+, sem dependências.
+
+**[Use no navegador](https://guinb0.github.io/tarja-br/)**: cole um texto e copie a versão
+tarjada. A biblioteca roda na própria página; o texto não é enviado a lugar nenhum.
+
+```
+pip install git+https://github.com/guinb0/tarja-br
+```
 
 ```python
 from tarja_br import detectar, mascarar
@@ -105,3 +112,19 @@ textos não estão no repositório, porque contêm dados de pessoas.
 **CNH e CPF se confundem:** cerca de 8% das CNHs também são CPFs válidos, porque as
 contas dos dígitos são parecidas. Sem rótulo no texto, o dado é mascarado, mas pode
 sair com o tipo errado.
+
+## Desenvolvimento
+
+```
+uv sync
+uv run pytest
+uv run python site/montar.py
+uv run python -m http.server -d _site
+```
+
+A página fica em `site/`, sem etapa de compilação: `montar.py` só copia os arquivos e
+empacota a biblioteca, que roda no navegador com o [Pyodide](https://pyodide.org).
+
+## Licença
+
+MIT
