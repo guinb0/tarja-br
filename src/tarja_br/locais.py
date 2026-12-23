@@ -11,7 +11,7 @@ _FIM_DE_FRASE = r"(?![0-9A-Za-z_]|[.,/-][0-9])"
 _CEP = re.compile(rf"(?<![0-9A-Za-z_./-])[0-9]{{2}}\.?[0-9]{{3}}-[0-9]{{3}}{_FIM}")
 _CEP_ROTULADO = re.compile(
     r"(?<![a-z])ceps?(?![a-z])(?:(?!tel|fone|fax|cel)[^0-9\n.;]|\.(?=[ :])){0,20}"
-    rf"(?P<valor>[0-9]{{2}}\.?[0-9]{{3}}[ ]?[-.]?[ ]?[0-9]{{3}}){_FIM}"
+    rf"(?P<valor>[0-9]{{2}}\.?[0-9]{{3}}(?:[ ]?[-.]?[ ]?|-\s{{0,12}})[0-9]{{3}}){_FIM}"
 )
 
 _ESPACO = r"(?:[ ]{1,2}|[ ]?\r?\n[ ]{0,8}(?=\S))"
@@ -24,7 +24,7 @@ _VIA = (
     r"|[Rr]\.)"
 )
 _LIGA = r"(?:d[aeo]s?|e)"
-_PALAVRA = r"(?!(?i:tel|telefones?|fones?|fax|cep|celular|cidade|munic[i\u00ed]pio|bairro|e-?mail|cpf|cnpj)(?!\w))(?:[A-Z\u00c0-\u00dd]\w{0,4}\.|[A-Z\u00c0-\u00dd][\w'\u00ba\u00aa]{0,24}|[0-9]{1,4}[\u00ba\u00aa]?(?![\w/-]))"
+_PALAVRA = r"(?!(?i:tel|telefones?|fones?|fax|cep|celular|cidade|munic[i\u00ed]pio|bairro|e-?mail|cpf|cnpj)(?!\w))(?:[A-Z\u00c0-\u00dd]\w{0,4}\.|[A-Z\u00c0-\u00dd][\w'\u00ba\u00aa]{0,24}(?:-[ \n]{1,2}[a-z\u00df-\u00ff]{2,15})?|[0-9]{1,4}[\u00ba\u00aa]?(?![\w/-]))"
 _NOME = (
     rf"(?:{_LIGA}[ ])?{_PALAVRA}(?:{_ESPACO}(?:{_LIGA}{_ESPACO})?{_PALAVRA}){{0,7}}?"
 )
@@ -35,7 +35,7 @@ _NUMERO = (
     rf"(?![0-9A-Za-z_]|[.,/][0-9]|-[0-9]{{2}}|[ ]?%|[ ](?i:de[ ])?(?i:{_MES})(?!\w))"
 )
 _SEM_NUMERO = r"(?i:s[/.]?[ ]?n(?:[\u00ba\u00b0]|\b)|sem n[u\u00fa]mero)\.?"
-_MARCA = r"(?i:n(?:\.?[\u00ba\u00b0]s?|[o.]{1,2}(?!\w)|(?=[ ]?[0-9])|[u\u00fa]mero(?!\w))[ .:]{0,3})"
+_MARCA = r"(?i:n(?:\.?[\u00ba\u00b0]s?|[o.]{1,2}(?![A-Za-z_])|(?=[ ]?[0-9])|[u\u00fa]mero(?!\w))[ .:]{0,3})"
 _QUADRA = r"(?i:(?:quadra|qd|lote|lt)\.?[ ]?(?:[0-9]{1,5}[a-z]?|[a-z]))(?!\w)"
 _SEPARADOR = rf"(?:[ ]?[,;-][ ]?{_ESPACO}?{_MARCA}?|{_ESPACO}{_MARCA})"
 _COMPLEMENTO = (
@@ -69,7 +69,7 @@ _ENDERECO_ANUNCIADO = re.compile(
 # Depois do endereço, oito dígitos seguidos são o CEP.
 _CEP_SEGUINTE = re.compile(rf"[^0-9\n]{{0,40}}(?:\n[ ]?)?(?P<valor>[0-9]{{8}}){_FIM}")
 
-_LIGACAO = r"(?:[ :.=\"'()\u00ba\u00b0-]|\r?\n|(?<![a-z])(?:n|no|numero|e|eh|a|o|da|do|de numero)(?![a-z])){0,12}"
+_LIGACAO = r"(?:[ :.=\"'()\u00ba\u00b0-]|\r?\n|(?<![a-z])(?:n|no|numero|e|eh|a|o|da|do|de(?= (?:n[o.\u00ba\u00b0]|numero)))(?![a-z])){0,12}"
 _CONTA = re.compile(
     r"(?<![a-z])(?:"
     r"(?:agencia|agency(?:_number)?|ag\.?(?=[ ]?[:0-9n]))(?![a-z])"

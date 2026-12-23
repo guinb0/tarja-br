@@ -89,6 +89,13 @@ def test_renavam_com_hifen_em_texto_com_placa():
     assert achados(texto, "RENAVAM") == []
 
 
+def test_codigo_de_inscricao_nao_e_chassi_nem_renavam():
+    assert achados("chassi e placa; inscrição EDC20SSA123456789", "CHASSI") == []
+    assert achados("placa ABC1D23. Engenheira CREA 089174906-3", "RENAVAM") == []
+    longe = "placa ABC1D23" + " texto" * 300
+    assert achados(f"{longe} 0089174906-3", "RENAVAM") == []
+
+
 def test_processo_so_quando_pedido():
     texto = "autos nº 0001234-13.2020.8.26.0100"
     assert OPCIONAIS == {"PROCESSO"}
@@ -113,6 +120,6 @@ def test_digitos():
      "104539 01 ", "processo ", "9256e326-3588-", "id: ", "4111 1111 "],
 )  # fmt: skip
 def test_texto_hostil_nao_trava(trecho):
-    inicio = time.perf_counter()
+    inicio = time.process_time()
     detectar(trecho * (60_000 // len(trecho)))
-    assert time.perf_counter() - inicio < 5
+    assert time.process_time() - inicio < 5

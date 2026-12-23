@@ -12,7 +12,10 @@ _ATE = r"[^0-9\n.;]{0,30}(?<![a-z0-9])"
 # Sem I, O e Q, como manda a norma, e com o número de série no fim.
 _VIN = r"(?=(?:[0-9]*[A-Z]){2})[A-HJ-NPR-Z0-9]{12}[0-9]{5}"
 _CHASSI = re.compile(rf"(?<![0-9A-Za-z_./-])(?=[89]){_VIN}{_FIM}")
-_CHASSI_QUALQUER = re.compile(rf"(?<![0-9A-Za-z_./-]){_VIN}{_FIM}")
+# Dos outros países, sem a cara de código de inscrição: "EDC20SSA123456789".
+_CHASSI_QUALQUER = re.compile(
+    rf"(?<![0-9A-Za-z_./-])(?=[89]|[1-7JKLSVWYZ][0-9A-Z]{{8}}(?![0-9]{{8}})){_VIN}{_FIM}"
+)
 _FALA_DE_CHASSI = re.compile(r"(?<![a-z])(?:chassis?|renava[mn])(?![a-z])")
 _CHASSI_ROTULADO = re.compile(
     r"(?<![a-z])chassi(?![a-z])[^0-9\n.;]{0,25}?(?<![a-z0-9])"
@@ -48,6 +51,15 @@ _PROCESSO_ROTULADO = re.compile(
 )
 
 
+def _perto_de_placa(texto: str, inicio: int, valor: str) -> bool:
+    """Com o hífen próprio do Renavam e uma placa no mesmo trecho."""
+    if valor[-2] != "-" or re.search(
+        r"(?i)crea\W{0,3}$", texto[max(0, inicio - 8) : inicio]
+    ):
+        return False
+    return _PLACA.search(texto, max(0, inicio - 1000), inicio + 1000) is not None
+
+
 def _numeros(valor: str) -> str:
     return re.sub(r"[^0-9]", "", valor)
 
@@ -75,7 +87,9 @@ def documentos(
                 _PLACA.search(linha) or _CHASSI_QUALQUER.search(linha)
             )
             for m in _RENAVAM.finditer(linha):
-                if (perto or m[0][-2] == "-") and renavam_valido(_numeros(m[0])):
+                if (
+                    perto or _perto_de_placa(texto, posicao + m.start(), m[0])
+                ) and renavam_valido(_numeros(m[0])):
                     yield 1, "RENAVAM", posicao + m.start(), posicao + m.end(), True
             posicao += len(linha)
 

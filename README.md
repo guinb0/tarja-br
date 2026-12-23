@@ -127,18 +127,21 @@ para 2209.
 
 ### Em documentos públicos reais
 
-Também foi testado em cerca de 18 milhões de caracteres de diários oficiais, contratos,
-atas, editais de leilão, listas de contato, fórum e Wikipédia. Não há gabarito para
+Também foi testado em cerca de 325 milhões de caracteres: 278 milhões de diários
+municipais, 29 milhões do Diário Oficial do DF e 18 milhões de contratos, atas, editais
+de leilão, listas de contato, fórum e Wikipédia. Nenhum texto causou erro. Não há gabarito para
 esses textos: a comparação foi com uma busca mais larga, revisada por amostra. Os
 textos não estão no repositório, porque contêm dados de pessoas.
 
 - **Vai bem:** CNPJ, CPF, e-mail, placa, endereço, CEP, chassi e Renavam.
 - **Erra mais:** telefone sem DDD e sem rótulo no meio de uma frase ("3333-4444") e
   número partido entre colunas de um PDF, do qual às vezes só um pedaço é mascarado.
-- **Alarmes falsos:** números longos de inscrição ou de arquivo que, por acaso, têm
-  dígito verificador correto, e "este blog nasceu em 5 de março de 2010".
-- **Quase não testado com dados reais:** RG, data de nascimento, CNH, PIS, CNS e título
-  de eleitor, que raramente aparecem por extenso em documentos públicos.
+- **Alarmes falsos:** em listas de inscrição ou de dívida, cerca de um em cada onze
+  números de 11 dígitos tem, por acaso, dígito verificador de PIS correto e é mascarado
+  como PIS. Exigir rótulo deixaria dados reais passarem. Também "LOA 2020", lida como
+  placa, e "este blog nasceu em 5 de março de 2010".
+- **Quase não testado com dados reais:** passaporte, RNE, chave Pix, cartão, CNS, PIS e
+  título de eleitor, que raramente aparecem por extenso em documentos públicos.
 
 **CNH e CPF se confundem:** cerca de 8% das CNHs também são CPFs válidos, porque as
 contas dos dígitos são parecidas. Sem rótulo no texto, o dado é mascarado, mas pode

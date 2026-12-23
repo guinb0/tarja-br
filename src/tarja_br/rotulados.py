@@ -69,16 +69,33 @@ _NASCIMENTO = re.compile(
 
 # Com o rótulo colado, vale até telefone que não existe: costuma ser erro de digitação.
 _TELEFONE = re.compile(
-    r"(?<![a-z])(?:telefones?|tel|fones?|celular|whatsapp|contato telefonico)(?![a-z])"
+    r"(?<![a-z])(?:telefones?|telefax|tel|fones?|celular|whatsapp|contato telefonico)(?![a-z])"
     r"(?: (?:de contato|do titular|fixo|celular))?(?: informado)?(?: (?:e|eh|para|no))?"
     r"[ .:=(\"']{0,4}"
-    r"(?P<valor>(?:\+?55[ -]?)?(?:\([0-9]{2}\)|(?<=55 )[0-9]{2})[ -]?[0-9]{4,5}[ -]?[0-9]{4})"
+    r"(?P<valor>(?:\+?55[ -]?)?(?:\([0-9]{2}\)|(?<=55 )[0-9]{2})[ -]?[0-9]{4,5}[ -]?[0-9]{4}"
+    # De antes do oitavo dígito, comum em diário antigo.
+    r"|(?:\(0?[0-9]{2,3}\)[ ]?)?[0-9]{3}[ -][0-9]{4})"
     rf"{_FIM}"
 )
 
 # Em minúscula e no meio da frase não é sobrenome: "RG 1234567, nascimento 05/11/1987".
 _NASCIMENTO_MINUSCULO = re.compile(
     rf"(?:[,;(]|(?<!\w)e)\s{{1,3}}nascimento[\s:]{{1,3}}(?P<valor>{_DATA}){_FIM}"
+)
+
+# Com o rótulo colado, vale o número com um dígito a mais ou a menos e pontuação trocada.
+_CPF_TORTO = re.compile(
+    r"(?<![a-z])cpf(?:/[a-z]{2,4})?(?![a-z])[^0-9\n]{0,15}\n?"
+    r"(?P<valor>(?:[0-9]{3}[ ]?[.,][ ]?){2}[0-9]{3}\s{0,3}[-,./]?\s{0,3}[0-9]{2}|[0-9]{10})"
+    r"(?![0-9]|[./-][0-9])"
+)
+_CNPJ_TORTO = re.compile(
+    r"(?<![a-z])cnpj(?:/[a-z]{2,4})?(?![a-z])[^0-9\n]{0,15}\n?"
+    r"(?P<valor>[0-9]{1,3}\.?[0-9]{3,4}\.?[0-9]{3,4}/?[0-9]{3,5}\s{0,3}-\s{0,3}[0-9]{2,3})"
+    r"(?![0-9]|[./-][0-9])"
+)
+_DOCUMENTO_CERTO = re.compile(
+    r"[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}|[0-9]{2}\.[0-9]{3}\.[0-9]{3}/[0-9]{4}-[0-9]{2}"
 )
 
 _SEPARADOR_DE_CELULAS = re.compile(r"[\t;|,]")
@@ -133,6 +150,13 @@ def rotulados(texto: str, base: str) -> Iterator[tuple[str, int, int]]:
             yield "RG", *m.span("valor")
     for m in _TELEFONE.finditer(base):
         yield "TELEFONE", *m.span("valor")
+    for m in _CPF_TORTO.finditer(base):
+        if not _DOCUMENTO_CERTO.fullmatch(m["valor"]):
+            yield "CPF", *m.span("valor")
+    for m in _CNPJ_TORTO.finditer(base):
+        digitos = len(re.sub(r"[^0-9]", "", m["valor"]))
+        if 13 <= digitos <= 15 and not _DOCUMENTO_CERTO.fullmatch(m["valor"]):
+            yield "CNPJ", *m.span("valor")
     datas = {m.span("valor") for m in _NASCIMENTO.finditer(base)}
     datas |= {m.span("valor") for m in _NASCIMENTO_MINUSCULO.finditer(texto)}
     for inicio, fim in datas:

@@ -48,7 +48,7 @@ _SEPARADOR = re.compile(r"[^0-9A-Za-z]")
 _NUMERO_NEUTRO = re.compile(
     r"(?<![a-z])(?:protocolo|processo|chamado|notificacao|autuacao|pedido|boleto"
     r"|nota fiscal|nf-?e?|codigo|rastreio|medidor|contrato|encomenda|produto|lote"
-    r"|patrimonio|sku|medida)"
+    r"|patrimonio|sku|medida|nire|referencia)"
     r"(?:[ ]d[eao][ ][a-z]{3,12})?(?:[ ](?:tecnico|e|eh))?"
     r"[ ]?(?:n[o.\u00ba\u00b0]{0,2}|numero)?[ :.=#]{0,3}$"
 )
@@ -56,6 +56,12 @@ _NUMERO_NEUTRO = re.compile(
 _EXTENSAO = re.compile(r"\)?\.(?:jpe?g|png|svg|gif|webp|tiff?|html?)(?![a-z0-9])")
 # Chave de acesso de nota fiscal: 44 dígitos em grupos de 4.
 _CHAVE_NFE = re.compile(r"(?<![0-9])[0-9]{4}(?:[ ][0-9]{4}){10}(?![0-9])")
+
+_FINAL_DE_TELEFONE = re.compile(
+    r"[ ]?/[ ]?(?!(?:19|20)[0-9]{2})[0-9]{4}(?![0-9]|[/.-][0-9])"
+)
+# Número no meio de um link não é documento.
+_LINK = re.compile(r"https?://[^\s]{0,150}$")
 
 Substituto = Callable[["Achado"], str]
 
@@ -98,7 +104,9 @@ class _Contextos:
         return any(t == tipo for _, _, t in self._citados)
 
     def neutro(self, inicio: int, fim: int) -> bool:
-        if _EXTENSAO.match(self._texto, fim):
+        if _EXTENSAO.match(self._texto, fim) or _LINK.search(
+            self._texto[max(0, inicio - 160) : inicio]
+        ):
             return True
         antes = self._texto[max(0, inicio - 30) : inicio]
         return _NUMERO_NEUTRO.search(antes) is not None
@@ -164,6 +172,20 @@ def _com_telefones_seguintes(
                 break
             inicio, fim = m.span("numero")
             completos.append(Achado("TELEFONE", inicio, fim, texto[inicio:fim], None))
+        # "3333-4444/4445": o final do segundo número faz parte do telefone.
+        ultimo = completos[-1]
+        if (
+            ultimo.tipo == "TELEFONE"
+            and (m := _FINAL_DE_TELEFONE.match(normal, ultimo.fim))
+            and m.end() <= limite
+        ):
+            completos[-1] = Achado(
+                "TELEFONE",
+                ultimo.inicio,
+                m.end(),
+                texto[ultimo.inicio : m.end()],
+                None,
+            )
     return completos
 
 

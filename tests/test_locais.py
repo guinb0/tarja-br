@@ -172,6 +172,47 @@ def test_mascarar_ficha():
      "cep ", "cartao ", "1111 ", "Rua A, 1, casa 2, ", "Rua\n", "residente na Rua Bela "],
 )  # fmt: skip
 def test_texto_hostil_nao_trava(trecho):
-    inicio = time.perf_counter()
+    inicio = time.process_time()
     detectar(trecho * (60_000 // len(trecho)))
-    assert time.perf_counter() - inicio < 5
+    assert time.process_time() - inicio < 5
+
+
+@pytest.mark.parametrize(
+    ("texto", "tipo", "valor"),
+    [
+        ("Brasília/DF, CEP 70000-\n123, sala 2", "CEP", "70000-\n123"),
+        ("CEP: 70.000-\n123", "CEP", "70.000-\n123"),
+        ("fones: 3333-4444/4445.", "TELEFONE", "3333-4444/4445"),
+        ("tel. (61) 3333-4444/4445", "TELEFONE", "(61) 3333-4444/4445"),
+        ("CPF sob o nº 529.982.247,25", "CPF", "529.982.247,25"),
+        ("CPF/CNPJ n° 529.982.247\n25", "CPF", "529.982.247\n25"),
+        ("CNPJ: 11.222.333/00001-81", "CNPJ", "11.222.333/00001-81"),
+        ("CNPJ nº 11.222.333/001-81", "CNPJ", "11.222.333/001-81"),
+        ("CPF sob o nº 5299822472, sócio", "CPF", "5299822472"),
+        (
+            "à Rua Monsenhor Mar- ques nº 12 e",
+            "ENDERECO",
+            "Rua Monsenhor Mar- ques nº 12",
+        ),
+        (
+            "Avenida Cesário de Melo, N.345",
+            "ENDERECO",
+            "Avenida Cesário de Melo, N.345",
+        ),
+        ("sua conta corrente de nº 1.234-5 mantida", "CONTA_BANCARIA", "1.234-5"),
+        ("Fone: 211-1234 ZONA LESTE", "TELEFONE", "211-1234"),
+        ("Telefax: (031) 211-1234", "TELEFONE", "(031) 211-1234"),
+    ],
+)
+def test_defeitos_vistos_em_diarios(texto, tipo, valor):
+    assert achados(texto, tipo) == [valor]
+
+
+def test_numero_em_link_nao_e_documento():
+    assert detectar("https://zoom.us/j/12056412870?pwd=x") == []
+    assert achados("PIS 12056412870", "PIS") == ["12056412870"]
+
+
+def test_numero_da_junta_e_de_referencia_sao_neutros():
+    assert detectar("NIRE: 12056412870") == []
+    assert detectar("Nº de Referência: 12056412870") == []

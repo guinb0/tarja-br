@@ -21,7 +21,7 @@ _FIM = r"(?![0-9A-Za-z_]|[./-][0-9])"
 _SEP = r"(?:\s{0,3}[./-]\s{0,12}|[ ])?"
 _SEP_OCR = r"(?:\s{0,3}[.,/-]\s{0,12}|[ ])?"
 # Depois de um telefone pode vir outro, colado: "3333-4444/3333-4445".
-_FIM_TELEFONE = r"(?!(?!(?i:e-?mail|fax))[A-Za-z_]|[0-9]|[.-][0-9]|/(?!\(?[0-9]{2}\)|[0-9]{2}[ .-]|[0-9]{4,5}-|[0-9]{8})[0-9])"
+_FIM_TELEFONE = r"(?!(?!(?i:e-?mail|fax))[A-Za-z_]|[0-9]|[.-][0-9]|/(?!\(?[0-9]{2}\)|[0-9]{4}(?![0-9]|[/.-][0-9])|[0-9]{2}[ .-]|[0-9]{4,5}-|[0-9]{8})[0-9])"
 # Com a pontuação completa, uma palavra grudada não gera dúvida: "...-81Objeto".
 _FIM_PONTUADO = r"(?![0-9]|[./-][0-9])"
 _HIFEN = r"-\s{0,12}"
