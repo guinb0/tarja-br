@@ -3,17 +3,19 @@ import unicodedata
 from bisect import bisect, bisect_left
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
-from itertools import accumulate
+from itertools import accumulate, chain
 from typing import Literal
 
 from .detectores import (
     DETECTORES,
     MINIMO_DE_CELULAS,
+    OPCIONAIS,
     TELEFONE_EM_CELULA,
     TELEFONE_SEGUINTE,
     TIPOS,
     Detector,
 )
+from .documentos import documentos
 from .locais import locais
 from .rotulados import rotulados
 from .tabela import telefones_em_coluna
@@ -166,7 +168,10 @@ def _com_telefones_seguintes(
 
 
 def detectar(texto: str, tipos: Collection[str] | None = None) -> list[Achado]:
-    """Devolve os dados pessoais encontrados, na ordem em que aparecem."""
+    """
+    Devolve os dados pessoais encontrados, na ordem em que aparecem. Sem ``tipos``,
+    procura todos menos os ``OPCIONAIS``.
+    """
     if tipos is not None and (desconhecidos := set(tipos) - set(TIPOS)):
         raise ValueError(
             f"Tipos desconhecidos: {sorted(desconhecidos)}. Use: {list(TIPOS)}"
@@ -211,7 +216,9 @@ def detectar(texto: str, tipos: Collection[str] | None = None) -> list[Achado]:
     ]
     candidatos += [
         (pontos, Achado(tipo, inicio, fim, texto[inicio:fim], valido))
-        for pontos, tipo, inicio, fim, valido in locais(normal, base)
+        for pontos, tipo, inicio, fim, valido in chain(
+            locais(normal, base), documentos(normal, base)
+        )
     ]
     if contextos.cita("TELEFONE"):
         celulas = [m.span("numero") for m in TELEFONE_EM_CELULA.finditer(normal)]
@@ -233,7 +240,11 @@ def detectar(texto: str, tipos: Collection[str] | None = None) -> list[Achado]:
     escolhidos = _com_telefones_seguintes(escolhidos, texto, normal)
     # O filtro vem depois da disputa: um CPF não vira telefone só porque o
     # usuário pediu apenas telefones.
-    return [a for a in escolhidos if tipos is None or a.tipo in tipos]
+    return [
+        a
+        for a in escolhidos
+        if (a.tipo in tipos if tipos is not None else a.tipo not in OPCIONAIS)
+    ]
 
 
 def mascarar(

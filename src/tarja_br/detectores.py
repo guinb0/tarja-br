@@ -3,6 +3,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import digitos
+from .documentos import TIPOS_DOCUMENTOS
 from .locais import TIPOS_LOCAIS
 
 # O valor pode vir colado no próprio rótulo: "CPF52998224725".
@@ -265,4 +266,7 @@ TIPOS = (
     "RG",
     "DATA_NASCIMENTO",
     *TIPOS_LOCAIS,
+    *TIPOS_DOCUMENTOS,
 )
+# Só são procurados quando pedidos: quem lê o documento costuma precisar deles.
+OPCIONAIS = frozenset({"PROCESSO"})

@@ -111,7 +111,16 @@ def test_nao_e_conta_bancaria(texto):
 def test_chave_pix_aleatoria():
     chave = "9256e326-3588-4210-98a1-40f55be613f8"
     assert achados(f"Faz um Pix na chave {chave}", "CHAVE_PIX") == [chave]
-    assert achados(f"arquivo {chave}", "CHAVE_PIX") == []
+    assert achados(f"Me manda aqui: {chave} pra facilitar", "CHAVE_PIX") == [chave]
+    assert achados(f"FORMA DE PAGAMENTO: {chave}.", "CHAVE_PIX") == [chave]
+    for codigo in (
+        "request_id: ",
+        "Backup falhou. Job ",
+        '"id": "',
+        "arquivo ",
+        "https://exemplo.com/?a=1#x-",
+    ):
+        assert achados(codigo + chave, "CHAVE_PIX") == []
     assert achados(f"pix em https://exemplo.com/{chave}", "CHAVE_PIX") == []
 
 
@@ -129,7 +138,19 @@ def test_cartao_so_com_rotulo():
     ]
     assert achados("cartão 4111 1111 1111 1112", "CARTAO") == ["4111 1111 1111 1112"]
     assert achados("lote 4111111111111111", "CARTAO") == []
-    assert achados("código 4111 1111 1111 1112", "CARTAO") == []
+    for texto in (
+        "protocolo nº 4111 1111 1111 1112",
+        "anos 2019 2020 2021 2022",
+        "1234 4111 1111 1111 1112",
+        "4111 1111 1111 1112 1234 5678",
+        "ligue 3333 4444 3333 5555",
+    ):
+        assert achados(texto, "CARTAO") == []
+
+
+def test_cartao_com_digito_errado_ainda_e_mascarado():
+    [achado] = detectar("mandei o número 4111 1111 1111 1112 pra ela")
+    assert (achado.tipo, achado.valido) == ("CARTAO", False)
 
 
 def test_luhn():

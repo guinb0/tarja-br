@@ -19,6 +19,12 @@ const TIPOS = {
   CONTA_BANCARIA: "Conta bancária",
   CHAVE_PIX: "Chave Pix",
   CARTAO: "Cartão de crédito",
+  RENAVAM: "Renavam",
+  CHASSI: "Chassi",
+  PASSAPORTE: "Passaporte",
+  CERTIDAO: "Certidão",
+  RNE: "Registro de estrangeiro",
+  PROCESSO: "Processo judicial",
 };
 const MANUAL = "OCULTO";
 
@@ -42,7 +48,7 @@ const achados = $("achados");
 
 const estado = {
   partes: null, // [[texto, tipo ou null, dígito confere?]] do texto atual
-  desligados: new Set(),
+  desligados: new Set(["PROCESSO"]),
   soltos: new Set(),
   palavras: [],
   estilo: "tarja",
@@ -67,11 +73,11 @@ async function carregar({ pyodide, pacote }) {
   py.runPython(\`
 import json
 from leitura import NaoSuportado, ler
-from tarja_br import detectar
+from tarja_br import TIPOS, detectar
 
 def partes(texto):
     saida, pos = [], 0
-    for a in detectar(texto):
+    for a in detectar(texto, TIPOS):
         saida += [[texto[pos:a.inicio], None, None], [a.texto, a.tipo, a.valido]]
         pos = a.fim
     saida.append([texto[pos:], None, None])
@@ -831,7 +837,7 @@ const linhasDeTipo = Object.entries(TIPOS).map(([tipo, nome]) => {
   linha.dataset.tipo = tipo;
   const caixa = document.createElement("input");
   caixa.type = "checkbox";
-  caixa.checked = true;
+  caixa.checked = !estado.desligados.has(tipo);
   caixa.onchange = () => {
     if (caixa.checked) estado.desligados.delete(tipo);
     else estado.desligados.add(tipo);

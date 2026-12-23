@@ -27,13 +27,19 @@ detectar("CPF 529.982.247-26")
 
 CPF, CNPJ (numérico e alfanumérico), CNH, título de eleitor, PIS/PASEP, CNS,
 telefone, e-mail, placa (antiga e Mercosul), endereço, CEP, conta bancária, chave Pix
-aleatória e cartão de crédito.
+aleatória, cartão de crédito, Renavam, chassi, passaporte, certidões de nascimento,
+casamento e óbito (matrícula) e registro de estrangeiro (RNE/CRNM).
+
+Número de processo judicial é opcional, porque quem lê costuma precisar dele: peça com
+`detectar(texto, TIPOS)` ou `tipos=["PROCESSO"]`.
 
 O endereço é coberto da rua ao número, com complemento e bairro quando dá para
 reconhecer; cidade e estado ficam. Rua sem número só conta depois de palavras como
 "endereço" ou "residente". Agência e conta exigem o rótulo ("agência", "conta", "c/c");
-a chave Pix aleatória exige a palavra "Pix" no texto; o cartão, dígito verificador
-correto ou a palavra "cartão".
+a chave Pix aleatória é ignorada em links e depois de palavras como "id" e "job". O
+cartão com dígito errado só conta se estiver em grupos ("4111 1111 1111 1112").
+Passaporte e registro de estrangeiro exigem o rótulo; Renavam, o rótulo ou um chassi
+ou uma placa por perto.
 
 RG e data de nascimento também, mas **só com o rótulo por perto** ("RG 12.345.678-9",
 "nascida em 5 de março de 1987"). O RG não tem formato nem dígito verificador
@@ -96,7 +102,7 @@ São cerca de 99 mil textos e 127 mil dados dos tipos cobertos.
 | TITULO_ELEITOR | 381 | 97,6% | 99,0% |
 | TOTAL | 126912 | 77,9% | 97,4% |
 
-Endereço, CEP, conta bancária, chave Pix e cartão vieram depois e foram medidos nos mesmos
+Endereço, CEP, conta bancária, chave Pix, cartão e Renavam vieram depois e foram medidos nos mesmos
 conjuntos, que também serviram para ajustar as regras:
 
 | Tipo | Dados | Mascarados |
@@ -104,12 +110,15 @@ conjuntos, que também serviram para ajustar as regras:
 | CONTA_BANCARIA | 874 | 99,9% |
 | CEP | 4905 | 98,2% |
 | ENDERECO | 7602 | 94,3% |
-| CHAVE_PIX | 374 | 73,5% |
-| CARTAO | 99 | 72,7% |
+| CHAVE_PIX | 374 | 100,0% |
+| CARTAO | 99 | 99,0% |
+| RENAVAM | 661 | 95,6% |
 
 Em endereço conta o trecho até o número, e ficou de fora o `pii-br-synthetic`, com 15934
-frases repetidas (todas mascaradas). Chave Pix e cartão escapam quando nada no texto diz
-o que são.
+frases repetidas (todas mascaradas).
+
+Passaporte, certidão e registro de estrangeiro só foram testados com números inventados:
+não aparecem nesses conjuntos nem nos documentos públicos.
 
 Na primeira tabela, a última coluna não é um teste cego: os erros da primeira serviram para as correções.
 Boa parte do ganho em telefone e PIS vem de números impossíveis ou com pontuação
@@ -123,7 +132,7 @@ atas, editais de leilão, listas de contato, fórum e Wikipédia. Não há gabar
 esses textos: a comparação foi com uma busca mais larga, revisada por amostra. Os
 textos não estão no repositório, porque contêm dados de pessoas.
 
-- **Vai bem:** CNPJ, CPF, e-mail e placa.
+- **Vai bem:** CNPJ, CPF, e-mail, placa, endereço, CEP, chassi e Renavam.
 - **Erra mais:** telefone sem DDD e sem rótulo no meio de uma frase ("3333-4444") e
   número partido entre colunas de um PDF, do qual às vezes só um pedaço é mascarado.
 - **Alarmes falsos:** números longos de inscrição ou de arquivo que, por acaso, têm

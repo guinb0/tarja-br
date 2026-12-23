@@ -90,3 +90,32 @@ def luhn_valido(valor: str) -> bool:
         return False
     d = [int(c) for c in reversed(valor)]
     return (sum(d[::2]) + sum(sum(divmod(2 * n, 10)) for n in d[1::2])) % 10 == 0
+
+
+def renavam_valido(valor: str) -> bool:
+    """Aceita também os antigos, de 9 dígitos, sem os zeros à esquerda."""
+    if not 9 <= len(valor) <= 11 or not valor.isascii() or not valor.isdigit():
+        return False
+    if len(set(valor)) == 1:
+        return False
+    d = [int(c) for c in valor.zfill(11)]
+    return d[10] == _soma(d[:10], (3, 2, 9, 8, 7, 6, 5, 4, 3, 2)) * 10 % 11 % 10
+
+
+def certidao_valida(valor: str) -> bool:
+    """Matrícula das certidões de nascimento, casamento e óbito."""
+    if not _so_digitos(valor, 32) or len(set(valor)) == 1:
+        return False
+    d = [int(c) for c in valor]
+    pesos = [(2 + i) % 11 for i in range(30)]
+    primeiro = min(_soma(d[:30], pesos) % 11, 10)
+    primeiro = 1 if primeiro == 10 else primeiro
+    segundo = _soma(d[:31], [1, *pesos]) % 11
+    return d[30] == primeiro and d[31] == (1 if segundo == 10 else segundo)
+
+
+def processo_valido(valor: str) -> bool:
+    """Numeração única do CNJ (Resolução 65/2008), módulo 97."""
+    if not _so_digitos(valor, 20):
+        return False
+    return int(valor[:7] + valor[9:] + valor[7:9]) % 97 == 1

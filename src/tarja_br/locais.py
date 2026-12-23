@@ -87,10 +87,25 @@ _UUID = re.compile(
     r"(?<![\w/={-])[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}(?![\w-])", re.IGNORECASE
 )
 _PIX = re.compile(r"(?<![a-z])pix(?![a-z])")
+# Identificador de sistema, e não chave Pix: "request_id: 9256e326-...".
+_IDENTIFICADOR = re.compile(
+    r"(?:(?<![a-z])(?:[a-z]+[_-])?(?:uuid|guid|id|job|task|tarefa|pod|log|evento|event|ticket|pedido|lote|registro|trace|request|session|sessao|token|hash|commit"
+    r"|arquivo|protocolo|versao|build|dispositivo)[\"'\u201d]?[ ]?(?:[:=#][ ]?)?[\"'{(\u201c]?"
+    r"|https?:\S{0,200}|[\\?&]\S{0,80})$"
+)
 
+# Bandeiras: Visa, Mastercard, Elo, Hipercard, Discover, Diners e Amex.
 _CARTAO = re.compile(
-    r"(?<![0-9A-Za-z_])(?<![0-9][./-])(?:[2-6][0-9]{3}([ .-])[0-9]{4}\1[0-9]{4}\1[0-9]{4}"
-    rf"|3[47][0-9]{{2}}([ .-])[0-9]{{6}}\2[0-9]{{5}}){_FIM}(?![ ][0-9]{{4}}(?![0-9]))"
+    r"(?<![0-9A-Za-z_])(?<![0-9][ ./-])(?:[2-6][0-9]{3}([ .-])[0-9]{4}\1[0-9]{4}\1[0-9]{4}"
+    rf"|3[47][0-9]{{2}}([ .-])[0-9]{{6}}\2[0-9]{{5}}){_FIM}(?![ ][0-9])"
+)
+# Sem dígito verificador correto, só estes prefixos: "3333 4444" são telefones e
+# "2019 2020 2021 2022" são anos.
+_PREFIXO_DE_CARTAO = re.compile(r"4|5[0-5]|2[2-7]|6[0-5]|3[47]")
+_NUMERO_DE_OUTRA_COISA = re.compile(
+    r"(?<![a-z])(?:protocolo|processo|pedido|boleto|rastreio|nota fiscal|nf-?e?|contrato"
+    r"|chave de acesso|linha digitavel|codigo de barras)[^0-9a-z\n]{0,4}"
+    r"(?:(?:n|no|numero|e|eh)[^0-9a-z\n]{1,4}){0,2}$"
 )
 _CARTAO_ROTULADO = re.compile(
     r"(?<![a-z])cartao(?![a-z])(?! (?:nacional|do sus|sus|de saude|cnpj))[^0-9\n]{0,40}"
@@ -116,12 +131,22 @@ def locais(texto: str, base: str) -> Iterator[tuple[int, str, int, int, bool | N
         yield 8, "CEP", *m.span("valor"), None
     for m in _CONTA.finditer(base):
         yield 8, "CONTA_BANCARIA", *m.span(m.lastgroup or 0), None
-    if _PIX.search(base):
-        for m in _UUID.finditer(texto):
+    fala_de_pix = _PIX.search(base) is not None
+    for m in _UUID.finditer(texto):
+        antes = base[max(0, m.start() - 200) : m.start()]
+        if fala_de_pix or not _IDENTIFICADOR.search(antes):
             yield 8, "CHAVE_PIX", *m.span(), None
     for m in _CARTAO.finditer(texto):
         if luhn_valido(re.sub(r"[^0-9]", "", m[0])):
             yield 6, "CARTAO", *m.span(), True
+        elif (
+            (m[1] or m[2]) != "."
+            and _PREFIXO_DE_CARTAO.match(m[0])
+            and not _NUMERO_DE_OUTRA_COISA.search(
+                base[max(0, m.start() - 40) : m.start()]
+            )
+        ):
+            yield 2, "CARTAO", *m.span(), False
     for m in _CARTAO_ROTULADO.finditer(base):
         valido = luhn_valido(re.sub(r"[^0-9]", "", m["valor"]))
         yield 8, "CARTAO", *m.span("valor"), valido
