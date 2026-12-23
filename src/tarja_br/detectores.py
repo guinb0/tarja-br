@@ -40,6 +40,7 @@ _CNS = r"cns|cartao (?:nacional )?(?:de saude|do sus|sus)"
 _MOVEL = r"9[6-9][0-9]{3}"
 # Inclui celulares de antes do nono dígito: só com rótulo ou outro telefone ao lado.
 _LOCAL_ANTIGO = rf"(?:{_CELULAR}|[2-9][0-9]{{3}})"
+_QUEBRA = r"[ ]{0,3}\r?\n[ ]{0,12}"
 _PERIODO = r"(?:19|20)[0-9]{2}[ ]?[ -][ ]?(?:19|20)[0-9]{2}(?![0-9])"
 _TRACO = r"[ ]?-(?:[ ]?|\s{0,3}\n\s{0,12})"
 
@@ -170,7 +171,7 @@ DETECTORES = (
         _TELEFONE,
         forte=re.compile(
             r"(?<![0-9A-Za-z_])(?:"
-            rf"(?:\+?55[ .-]?)?\(0?{_DDD}\)[ .-]?{_LOCAL_ANTIGO}(?:[ -]|\.[ ]?)?[0-9]{{4}}"
+            rf"(?:\+?55[ .-]?)?\(0?{_DDD}\)(?:[ .-]|{_QUEBRA})?{_LOCAL_ANTIGO}(?:[ -]|\.[ ]?)?[0-9]{{4}}"
             rf"(?![0-9]|[.-][0-9])|(?:\+55[ .-]?{_DDD}[ .-]?{_LOCAL}[ .-]?[0-9]{{4}}"
             rf"|0?{_DDD}(?:[ .-]|[ ]?[)-][ ]{{0,3}}|[ ]{{2,3}})"
             rf"(?!{_PERIODO})(?:{_CELULAR}[ .-]|[2-5][0-9]{{3}}-)[0-9]{{4}}"

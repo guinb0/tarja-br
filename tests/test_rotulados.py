@@ -120,3 +120,47 @@ def test_rotulo_vale_mais_que_o_formato(texto, tipo, valor):
 )
 def test_ignora_numero_anunciado_como_outra_coisa(texto):
     assert achados(texto) == []
+
+
+@pytest.mark.parametrize("sep", ["\t", ";", ","])
+def test_nascimento_e_rg_em_coluna(sep):
+    linhas = [
+        ["Nome", "Data de nascimento", "RG", "Admissão"],
+        ["Ana", "05/03/1987", "12.345.678-9", "01/02/2020"],
+        ["Rui", "1990-01-02 00:00:00", "MG-1.234.567 SSP/MG", "03/04/2021"],
+    ]
+    texto = "\n".join(sep.join(linha) for linha in linhas)
+    assert achados(texto) == [
+        ("DATA_NASCIMENTO", "05/03/1987"),
+        ("RG", "12.345.678-9"),
+        ("DATA_NASCIMENTO", "1990-01-02"),
+        ("RG", "MG-1.234.567"),
+    ]
+
+
+def test_coluna_termina_com_a_tabela():
+    texto = "Nome;Nascimento\nAna;05/03/1987\n\nReunião;01/02/2020"
+    assert achados(texto) == [("DATA_NASCIMENTO", "05/03/1987")]
+
+
+def test_sobrenome_nascimento_na_celula_nao_e_titulo():
+    assert achados("João;Nascimento da Silva\nAna;05/03/2020") == []
+
+
+@pytest.mark.parametrize(
+    "texto", ["solteira, nascida\nem 05/03/1987", "nasceu \r\nno dia 05/03/1987"]
+)
+def test_nascimento_com_quebra_de_linha(texto):
+    assert achados(texto) == [("DATA_NASCIMENTO", "05/03/1987")]
+
+
+def test_quebra_de_linha_nao_liga_outra_frase():
+    assert achados("onde foi nascida\nReunião em 01/02/2020") == []
+
+
+@pytest.mark.parametrize("quebra", ["\n", " \n", " \r\n"])
+def test_dado_quebrado_no_fim_da_linha(quebra):
+    telefone = f"(11){quebra}3333-4444"
+    data = f"05/03/{quebra}1987"
+    assert achados(f"telefone de contato {telefone} ou") == [("TELEFONE", telefone)]
+    assert achados(f"nascida em {data}, solteira") == [("DATA_NASCIMENTO", data)]

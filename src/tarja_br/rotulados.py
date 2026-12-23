@@ -36,7 +36,7 @@ _POR_EXTENSO = (
     r"|novembro|dezembro)"
 )
 _DATA = (
-    rf"(?:{_DIA}\s?[/.-]\s?{_MES}\s?[/.-]\s?(?:{_ANO}|[0-9]{{2}})"
+    rf"(?:{_DIA}\s?[/.-]\s{{0,3}}{_MES}\s?[/.-]\s{{0,3}}(?:{_ANO}|[0-9]{{2}})"
     rf"|{_DIA}[\u00bao]?\s+de\s+{_POR_EXTENSO}\s+(?:de\s+)?{_ANO}"
     rf"|{_ANO}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])"
     rf"|(?:0[1-9]|[12][0-9]|3[01])(?:0[1-9]|1[0-2]){_ANO})"
@@ -46,6 +46,8 @@ _PESSOA = (
     r"|crianca|menor|dependente|filh[oa]|servidora?|candidat[oa]|funcionari[oa]"
 )
 # "Nascimento" sozinho é sobrenome: "João Nascimento 01/02/2024" não é aniversário.
+# A linha pode quebrar entre "nascida" e "em 05/03/1987".
+_ATE_A_DATA = r"(?:[^0-9.;\n]|\n(?=\s{0,3}(?:em|no dia|aos|dia)(?![a-z]))){0,45}"
 _NASCIMENTO = re.compile(
     r"(?:(?<![a-z])(?:"
     r"(?:data|dt)\.?\s{0,3}(?:de\s|do\s|/|_)?\s{0,3}nasc(?:imento|to)?(?![a-z])[^0-9\n]{0,20}"
@@ -53,8 +55,8 @@ _NASCIMENTO = re.compile(
     # "Nascidos a partir de 2000" fala de um grupo, não de uma pessoa.
     r"|nascid[oa]s?(?:\s?\(a\))?(?![a-z])"
     r"(?![^0-9]{0,45}(?<![a-z])(?:apos|antes|ate|partir|entre|depois)(?![a-z]))"
-    r"[^0-9.;\n]{0,45}"
-    r"|nasc(?:i|eu)(?![a-z])[^0-9.;\n]{0,45}"
+    rf"{_ATE_A_DATA}"
+    rf"|nasc(?:i|eu)(?![a-z]){_ATE_A_DATA}"
     rf"|nascimento d[oae] (?:{_PESSOA})(?: informad[oa]| completa)?\s?[:=]"
     r"|birth_?(?:date|day)?\s?[:=]"
     r")"
@@ -79,6 +81,50 @@ _NASCIMENTO_MINUSCULO = re.compile(
     rf"(?:[,;(]|(?<!\w)e)\s{{1,3}}nascimento[\s:]{{1,3}}(?P<valor>{_DATA}){_FIM}"
 )
 
+_SEPARADOR_DE_CELULAS = re.compile(r"[\t;|,]")
+_TITULOS = {
+    "DATA_NASCIMENTO": re.compile(
+        r"(?:(?:data|dt)[ _.]{0,2}(?:de |do )?)?nasc(?:imento|to)?\.?"
+        r"|data_de_nascimento|birth_?date|aniversario"
+    ),
+    "RG": re.compile(r"(?:(?:n|no|n\.o|num|numero)\.? (?:do )?)?(?:rg|identidade)"),
+}
+_CELULAS = {
+    "DATA_NASCIMENTO": re.compile(rf"(?P<valor>{_DATA})(?:[ t][0-9:.]+)?"),
+    "RG": re.compile(
+        r"(?P<valor>(?:[a-z]{1,2}[-. ]?)?[0-9][0-9. ]{3,13}(?:-?[0-9x]{1,2})?)"
+        r"(?:[ /-]{1,3}[a-z/ -]{2,10})?"
+    ),
+}
+
+
+def _em_coluna(base: str) -> Iterator[tuple[str, int, int]]:
+    """Dados embaixo do título da coluna, em planilha ou CSV."""
+    colunas: dict[int, str] = {}
+    separador = ""
+    posicao = 0
+    for linha in base.splitlines(keepends=True):
+        if colunas and separador not in linha:
+            colunas = {}
+        if not colunas and (m := _SEPARADOR_DE_CELULAS.search(linha)):
+            separador = m[0]
+            titulos = [c.strip(" \"'\r\n") for c in linha.split(separador)]
+            colunas = {
+                i: tipo
+                for i, titulo in enumerate(titulos)
+                for tipo, padrao in _TITULOS.items()
+                if padrao.fullmatch(titulo)
+            }
+        elif colunas:
+            inicio = posicao
+            for i, celula in enumerate(linha.split(separador)):
+                limpa = celula.strip(" \"'\r\n")
+                if (tipo := colunas.get(i)) and (m := _CELULAS[tipo].fullmatch(limpa)):
+                    comeco = inicio + celula.index(limpa)
+                    yield tipo, comeco + m.start("valor"), comeco + m.end("valor")
+                inicio += len(celula) + 1
+        posicao += len(linha)
+
 
 def rotulados(texto: str, base: str) -> Iterator[tuple[str, int, int]]:
     """Tipo e posição de cada RG e data de nascimento; `base` é o texto simplificado."""
@@ -91,3 +137,4 @@ def rotulados(texto: str, base: str) -> Iterator[tuple[str, int, int]]:
     datas |= {m.span("valor") for m in _NASCIMENTO_MINUSCULO.finditer(texto)}
     for inicio, fim in datas:
         yield "DATA_NASCIMENTO", inicio, fim
+    yield from _em_coluna(base)
