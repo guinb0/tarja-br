@@ -2,8 +2,9 @@
 
 Encontra e mascara dados pessoais brasileiros em texto. Python 3.11+, sem dependências.
 
-**[Use no navegador](https://tarjabr.guinb.com.br/)**: cole um texto e copie a versão
-tarjada. A biblioteca roda na própria página; o texto não é enviado a lugar nenhum.
+**[Use no navegador](https://tarjabr.guinb.com.br/)**: cole um texto ou abra um PDF,
+foto ou documento do Office (até 20 MB e 50 páginas) e baixe o PDF tarjado, sem texto
+escondido nem metadados. Tudo roda na própria página; nada é enviado a lugar nenhum.
 
 ```
 pip install git+https://github.com/guinb0/tarja-br

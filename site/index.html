@@ -4,92 +4,127 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tarja-br: tarje dados pessoais de um texto</title>
-<meta name="description" content="Cole um texto e tarje CPF, RG, telefone, e-mail e outros dados pessoais brasileiros. Roda no seu navegador: o texto não é enviado a lugar nenhum.">
+<meta name="description" content="Cole um texto ou abra um PDF, foto ou documento e tarje CPF, RG, telefone, e-mail e outros dados pessoais brasileiros. Roda no seu navegador: o texto não é enviado a lugar nenhum.">
 <meta name="theme-color" content="#f1f2ef">
 <meta name="referrer" content="no-referrer">
-<!-- O navegador só pode buscar o interpretador e a fonte: não há para onde enviar o texto. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/; worker-src blob:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/; style-src 'self'; font-src https://cdn.jsdelivr.net/npm/@fontsource-variable/; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<!-- O navegador só pode buscar os leitores e a fonte: não há para onde enviar o texto. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/ https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.149/ https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v7.0.0/; worker-src blob:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/ https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.149/ https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v7.0.0/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/; style-src 'self'; font-src https://cdn.jsdelivr.net/npm/@fontsource-variable/ https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.149/; img-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <link rel="stylesheet" href="estilo.css">
+<script src="arquivos.js" defer></script>
 <script src="app.js" defer></script>
 </head>
-<body>
-<aside class="lateral">
-  <a class="marca" href="./">
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#ffdf3d" d="M2 3h20v5H2z"/><path fill="#111" d="M2 10h20v5H2zM2 17h12v4H2z"/></svg>
-    tarja-br
-  </a>
+<body data-tela="inicio">
+<header class="barra">
+  <button type="button" class="marca" id="limpar" title="Começar de novo">
+    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="#ffdf3d" d="M2 3h20v5H2z"/><path fill="#111" d="M2 10h20v5H2zM2 17h12v4H2z"/></svg>
+    <span>tarja-br</span>
+  </button>
+  <div class="situacao so-mesa">
+    <h1 id="titulo">Seu texto</h1>
+    <div id="lugar-mesa"><p id="achados" role="status"></p></div>
+  </div>
+  <div class="acoes so-mesa">
+    <button type="button" class="secundario" id="copiar" disabled><span>Copiar texto</span></button>
+    <button type="button" class="primario" id="baixar" disabled><span>Baixar PDF</span></button>
+  </div>
+  <a class="codigo so-inicio" href="https://github.com/guinb0/tarja-br">Código no GitHub</a>
+</header>
 
-  <details class="opcoes" id="opcoes" open>
-    <summary><span>O que tarjar</span><span id="resumo-tipos"></span></summary>
-    <fieldset id="tipos"><legend class="so-leitor">Tipos de dado a tarjar</legend></fieldset>
-
-    <form id="tambem" class="tambem">
-      <label for="palavra">Tarjar também</label>
-      <div class="campo">
-        <input id="palavra" type="text" placeholder="Nome, rua, empresa" autocomplete="off" aria-describedby="ajuda-palavra">
-        <button type="submit" class="secundario">Tarjar</button>
-      </div>
-      <ul id="palavras" aria-label="Palavras tarjadas por você"></ul>
-      <p id="ajuda-palavra">Nomes e endereços não são encontrados sozinhos. Digite aqui ou selecione no texto tarjado.</p>
-    </form>
-  </details>
-
-  <footer>
-    <p>Seu texto não sai deste navegador.</p>
-    <p><a href="https://github.com/guinb0/tarja-br">Código e biblioteca Python no GitHub</a></p>
-  </footer>
-</aside>
-
-<main>
-  <header class="topo">
-    <div>
-      <h1>Tarjar dados pessoais</h1>
-      <p id="achados" role="status">Cole um texto para começar.</p>
-    </div>
-    <div class="acoes">
-      <button type="button" class="secundario" id="baixar" disabled>Baixar</button>
-      <button type="button" class="primario" id="copiar" disabled><span>Copiar tarjado</span></button>
-    </div>
-  </header>
-
-  <div class="abas" role="group" aria-label="Texto mostrado">
-    <button type="button" data-aba="original" aria-pressed="false">Seu texto</button>
-    <button type="button" data-aba="tarjado" aria-pressed="true">Tarjado</button>
+<main id="inicio" class="so-inicio">
+  <div class="abertura">
+    <h1>Tarje dados pessoais antes de compartilhar</h1>
+    <p>Encontra CPF, RG, telefone, e-mail e mais sete tipos de dado brasileiro. Tudo acontece no seu navegador: nada é enviado.</p>
   </div>
 
-  <div class="folhas" id="folhas" data-aba="tarjado">
-    <section class="folha" data-folha="original" aria-labelledby="t-original">
-      <div class="cabeca">
-        <h2 id="t-original">Seu texto</h2>
-        <div>
-          <button type="button" class="texto" id="exemplo">Exemplo</button>
-          <button type="button" class="texto" id="abrir">Abrir arquivo</button>
-          <button type="button" class="texto" id="limpar">Limpar</button>
-          <input type="file" id="arquivo" accept=".txt,.csv,.md,.json,.log,.xml,.html,text/*" hidden>
-        </div>
+  <div class="entradas">
+    <section class="solta" id="solta" aria-labelledby="t-arquivo">
+      <h2 id="t-arquivo">Abra um arquivo e receba o PDF tarjado</h2>
+      <div>
+        <button type="button" class="primario grande" id="abrir">Escolher arquivo</button>
+        <div id="lugar-inicio"></div>
+        <p><span class="so-mouse">Ou solte aqui: </span>PDF, foto, Word, Excel, PowerPoint ou texto.<br>Até 20 MB e 50 páginas.</p>
       </div>
-      <div class="editor">
-        <div class="grifo" id="grifo" aria-hidden="true"></div>
-        <textarea id="entrada" aria-labelledby="t-original" spellcheck="false" autocomplete="off" placeholder="Cole aqui um contrato, uma ata, uma conversa…"></textarea>
-        <p class="solte" aria-hidden="true">Solte o arquivo aqui</p>
+      <div class="amostra" aria-hidden="true">
+        <p><b>Contrato de locação</b></p>
+        <p>Locadora: Marina Duarte Pires, CPF <span>529.982.247-25</span>, nascida em <span>05/03/1987</span>.</p>
+        <p>Telefone <span>(11) 98765-4321</span>, e-mail <span>marina.pires@exemplo.com.br</span>.</p>
+        <p>A garagem fica reservada ao veículo de placa <span>ABC1D23</span>. O aluguel de R$ 2.350,00 vence todo dia 10.</p>
       </div>
+      <input type="file" id="arquivo" hidden>
     </section>
-
-    <section class="folha" data-folha="tarjado" aria-labelledby="t-tarjado">
-      <div class="cabeca">
-        <h2 id="t-tarjado">Tarjado</h2>
-        <div class="estilos" role="group" aria-label="Como tarjar">
-          <button type="button" data-estilo="tarja" aria-pressed="true">Tarja</button>
-          <button type="button" data-estilo="etiqueta" aria-pressed="false">Etiqueta</button>
-        </div>
-      </div>
-      <div class="saida" id="saida" tabindex="0" role="region" aria-labelledby="t-tarjado"></div>
-      <p class="dica" id="dica">Clique ou toque numa tarja para mostrar o dado de novo.</p>
+    <section class="cola" aria-labelledby="t-colar">
+      <h2 id="t-colar">Ou cole um texto</h2>
+      <textarea id="colar" aria-labelledby="t-colar" spellcheck="false" autocomplete="off" placeholder="Um contrato, uma ata, uma conversa…"></textarea>
+      <button type="button" class="secundario grande" id="exemplo">Ver com um exemplo</button>
     </section>
   </div>
 </main>
 
+<main id="mesa" class="so-mesa">
+  <details class="revisao" id="opcoes" open>
+    <summary><span>Revisar</span><span id="resumo-tipos"></span></summary>
+    <div class="revisao-dentro">
+      <form id="tambem">
+        <label for="palavra">Nomes e endereços</label>
+        <p id="ajuda-palavra">Estes não são encontrados sozinhos. Escreva cada um para tarjar em todo o documento.</p>
+        <div class="campo">
+          <input id="palavra" type="text" placeholder="Marina Duarte Pires" autocomplete="off" aria-describedby="ajuda-palavra">
+          <button type="submit" class="secundario">Tarjar</button>
+        </div>
+        <ul id="palavras" aria-label="Palavras tarjadas por você"></ul>
+      </form>
+
+      <fieldset>
+        <legend>Dados encontrados</legend>
+        <p id="nenhum">Nenhum até agora.</p>
+        <div id="tipos"></div>
+      </fieldset>
+      <details class="ausentes" id="ausentes">
+        <summary></summary>
+        <div id="tipos-ausentes"></div>
+      </details>
+
+      <div class="modo">
+        <span id="t-modo">Cobrir com</span>
+        <div class="estilos" role="group" aria-labelledby="t-modo">
+          <button type="button" data-estilo="tarja" aria-pressed="true">Tarja</button>
+          <button type="button" data-estilo="etiqueta" aria-pressed="false">Etiqueta</button>
+        </div>
+      </div>
+      <p id="avisos" role="status"></p>
+    </div>
+  </details>
+
+  <div class="palco">
+    <div class="ferramentas">
+      <div class="abas" role="group" aria-label="O que mostrar">
+        <button type="button" data-aba="original" aria-pressed="false">Original</button>
+        <button type="button" data-aba="tarjado" aria-pressed="true">Tarjado</button>
+      </div>
+      <button type="button" class="secundario" id="cobrir" aria-pressed="false" hidden>Cobrir área</button>
+      <span id="onde"></span>
+    </div>
+
+    <div class="folhas" id="folhas" data-aba="tarjado">
+      <section class="folha" data-folha="original" aria-labelledby="t-original">
+        <h2 id="t-original">Original</h2>
+        <div class="editor">
+          <div class="grifo" id="grifo" aria-hidden="true"></div>
+          <textarea id="entrada" aria-labelledby="t-original" spellcheck="false" autocomplete="off" placeholder="Cole ou escreva aqui"></textarea>
+        </div>
+      </section>
+      <section class="folha" data-folha="tarjado" aria-labelledby="t-tarjado">
+        <h2 id="t-tarjado">Tarjado</h2>
+        <div class="saida" id="saida" tabindex="0" role="region" aria-labelledby="t-tarjado"></div>
+      </section>
+      <div class="lendo" id="lendo" aria-hidden="true"><p></p><div><i></i></div></div>
+    </div>
+    <p class="dica" id="dica"></p>
+  </div>
+</main>
+
+<div class="solte" id="solte" aria-hidden="true"><p>Solte para tarjar</p></div>
 <button type="button" class="flutuante primario" id="flutuante" hidden>Tarjar seleção</button>
 </body>
 </html>
