@@ -14,6 +14,11 @@ const TIPOS = {
   TITULO_ELEITOR: "Título de eleitor",
   PIS: "PIS/PASEP",
   CNS: "Cartão do SUS",
+  ENDERECO: "Endereço",
+  CEP: "CEP",
+  CONTA_BANCARIA: "Conta bancária",
+  CHAVE_PIX: "Chave Pix",
+  CARTAO: "Cartão de crédito",
 };
 const MANUAL = "OCULTO";
 
@@ -23,7 +28,7 @@ Locadora: Marina Duarte Pires, RG 12.345.678-9, CPF 529.982.247-25, nascida em 5
 
 Locatário: Otávio Reis Falcão, CPF 111.444.777-36, telefone (11) 98765-4321, e-mail otavio.falcao@exemplo.com.br.
 
-A garagem fica reservada ao veículo de placa ABC1D23.
+O imóvel fica na Rua das Acácias, 120, apto 31, CEP 01310-100. A garagem fica reservada ao veículo de placa ABC1D23.
 
 O aluguel de R$ 2.350,00 vence todo dia 10 e é pago à Imobiliária Pedra Alta, CNPJ 11.222.333/0001-81. O contrato de número 20260418 começa em 01/02/2027 e dura 30 meses.
 
@@ -752,7 +757,7 @@ $("baixar").onclick = async () => {
   setTimeout(() => (rotulo.textContent = "Baixar PDF"), 1600);
 };
 
-/* Tarjar o que o detector não encontra: nomes, endereços */
+/* Tarjar o que o detector não encontra, como nomes */
 
 function incluirPalavra(palavra) {
   const limpa = palavra.trim().replace(/\s+/g, " ");

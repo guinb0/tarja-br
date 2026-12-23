@@ -14,6 +14,7 @@ from .detectores import (
     TIPOS,
     Detector,
 )
+from .locais import locais
 from .rotulados import rotulados
 from .tabela import telefones_em_coluna
 
@@ -207,6 +208,10 @@ def detectar(texto: str, tipos: Collection[str] | None = None) -> list[Achado]:
     candidatos += [
         (8, Achado(tipo, inicio, fim, texto[inicio:fim], None))
         for tipo, inicio, fim in rotulados(normal, base)
+    ]
+    candidatos += [
+        (pontos, Achado(tipo, inicio, fim, texto[inicio:fim], valido))
+        for pontos, tipo, inicio, fim, valido in locais(normal, base)
     ]
     if contextos.cita("TELEFONE"):
         celulas = [m.span("numero") for m in TELEFONE_EM_CELULA.finditer(normal)]

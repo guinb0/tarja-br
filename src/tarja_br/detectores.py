@@ -3,6 +3,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import digitos
+from .locais import TIPOS_LOCAIS
 
 # O valor pode vir colado no próprio rótulo: "CPF52998224725".
 _ROTULO = (
@@ -259,4 +260,9 @@ TELEFONE_SEGUINTE = re.compile(
     re.IGNORECASE,
 )
 
-TIPOS = (*dict.fromkeys(d.tipo for d in DETECTORES), "RG", "DATA_NASCIMENTO")
+TIPOS = (
+    *dict.fromkeys(d.tipo for d in DETECTORES),
+    "RG",
+    "DATA_NASCIMENTO",
+    *TIPOS_LOCAIS,
+)

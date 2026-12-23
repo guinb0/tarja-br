@@ -82,3 +82,11 @@ def cns_valido(valor: str) -> bool:
     if not _so_digitos(valor, 15) or valor[0] not in "12789":
         return False
     return _soma((int(c) for c in valor), range(15, 0, -1)) % 11 == 0
+
+
+def luhn_valido(valor: str) -> bool:
+    """Cartão de crédito e débito."""
+    if not valor.isascii() or not valor.isdigit() or len(set(valor)) == 1:
+        return False
+    d = [int(c) for c in reversed(valor)]
+    return (sum(d[::2]) + sum(sum(divmod(2 * n, 10)) for n in d[1::2])) % 10 == 0

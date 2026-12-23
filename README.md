@@ -26,7 +26,14 @@ detectar("CPF 529.982.247-26")
 ## O que encontra
 
 CPF, CNPJ (numérico e alfanumérico), CNH, título de eleitor, PIS/PASEP, CNS,
-telefone, e-mail e placa (antiga e Mercosul).
+telefone, e-mail, placa (antiga e Mercosul), endereço, CEP, conta bancária, chave Pix
+aleatória e cartão de crédito.
+
+O endereço é coberto da rua ao número, com complemento e bairro quando dá para
+reconhecer; cidade e estado ficam. Rua sem número só conta depois de palavras como
+"endereço" ou "residente". Agência e conta exigem o rótulo ("agência", "conta", "c/c");
+a chave Pix aleatória exige a palavra "Pix" no texto; o cartão, dígito verificador
+correto ou a palavra "cartão".
 
 RG e data de nascimento também, mas **só com o rótulo por perto** ("RG 12.345.678-9",
 "nascida em 5 de março de 1987"). O RG não tem formato nem dígito verificador
@@ -38,8 +45,7 @@ identificado no texto, também é mascarado: costuma ser erro de digitação.
 
 ## O que não encontra
 
-**Nomes de pessoas, endereços, matrículas, registros profissionais (CRM, OAB) e contas
-bancárias.** Nenhum detector automático acha tudo: revise antes de publicar um documento.
+**Nomes de pessoas, matrículas e registros profissionais (CRM, OAB).** Nenhum detector automático acha tudo: revise antes de publicar um documento.
 
 ## Medição
 
@@ -90,7 +96,22 @@ São cerca de 99 mil textos e 127 mil dados dos tipos cobertos.
 | TITULO_ELEITOR | 381 | 97,6% | 99,0% |
 | TOTAL | 126912 | 77,9% | 97,4% |
 
-A última coluna não é um teste cego: os erros da primeira serviram para as correções.
+Endereço, CEP, conta bancária, chave Pix e cartão vieram depois e foram medidos nos mesmos
+conjuntos, que também serviram para ajustar as regras:
+
+| Tipo | Dados | Mascarados |
+|---|---:|---:|
+| CONTA_BANCARIA | 874 | 99,9% |
+| CEP | 4905 | 98,2% |
+| ENDERECO | 7602 | 94,3% |
+| CHAVE_PIX | 374 | 73,5% |
+| CARTAO | 99 | 72,7% |
+
+Em endereço conta o trecho até o número, e ficou de fora o `pii-br-synthetic`, com 15934
+frases repetidas (todas mascaradas). Chave Pix e cartão escapam quando nada no texto diz
+o que são.
+
+Na primeira tabela, a última coluna não é um teste cego: os erros da primeira serviram para as correções.
 Boa parte do ganho em telefone e PIS vem de números impossíveis ou com pontuação
 errada, que agora são aceitos quando há rótulo. Os alarmes falsos caíram de 11752
 para 2209.
